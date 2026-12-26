@@ -377,6 +377,19 @@ function drawBackground(c, t, focusX) {
   c.beginPath(); c.arc(mx - 18, my + 8, 9, 0, TAU); c.fill();
   c.beginPath(); c.arc(mx + 16, my - 12, 6, 0, TAU); c.fill();
 
+  // raios suaves de luz da lua sobre a arena (camada de profundidade)
+  c.save();
+  c.translate(mx, my); c.rotate(Math.sin(t * 0.07) * 0.04);
+  c.fillStyle = 'rgba(255,205,140,0.05)';
+  for (const ro of [-0.35, -0.08, 0.22]) {
+    c.save(); c.rotate(ro);
+    c.beginPath();
+    c.moveTo(-14, 40); c.lineTo(14, 40); c.lineTo(120, 420); c.lineTo(-120, 420);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+  c.restore();
+
   const par = (focusX - 480) * 0.035; // parallax suave
 
   // montanhas distantes
@@ -453,6 +466,21 @@ function drawBackground(c, t, focusX) {
   }
   c.restore();
   c.restore();
+
+  // grama em silhueta no primeiro plano (base da tela)
+  c.strokeStyle = 'rgba(6,3,12,0.9)'; c.lineWidth = 3; c.lineCap = 'round';
+  for (let gx = 8; gx < LOGICAL_W; gx += 17) {
+    const sway = Math.sin(t * 1.4 + gx * 0.11) * 4;
+    const gh = 16 + ((gx * 7) % 13);
+    c.beginPath();
+    c.moveTo(gx, LOGICAL_H);
+    c.quadraticCurveTo(gx + sway, LOGICAL_H - gh * 0.6, gx + sway * 1.6 - 3, LOGICAL_H - gh);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(gx + 6, LOGICAL_H);
+    c.quadraticCurveTo(gx + 9 - sway, LOGICAL_H - gh * 0.5, gx + 12 - sway * 1.4, LOGICAL_H - gh * 0.75);
+    c.stroke();
+  }
 
   // vinheta cinematográfica
   const vig = c.createRadialGradient(480, 260, 240, 480, 270, 640);
@@ -591,6 +619,7 @@ function drawFigure(c, def, pal, o) {
   /* --- tronco --- */
   rr(c, -17 + lean * 0.3, shoulderY, 35, hipY - shoulderY + 15, 13);
   c.fillStyle = DARK; c.fill();
+  c.strokeStyle = 'rgba(8,2,18,0.6)'; c.lineWidth = 2.5; c.stroke();
   c.save();
   rr(c, -17 + lean * 0.3, shoulderY, 35, hipY - shoulderY + 15, 13);
   c.clip();
@@ -677,6 +706,7 @@ function drawFigure(c, def, pal, o) {
   }
   c.fillStyle = MAIN;
   c.beginPath(); c.arc(0, 0, headR, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(8,2,18,0.55)'; c.lineWidth = 2.5; c.stroke();
   if (key === 'wolf' || key === 'fox') {
     c.fillStyle = LIGHT;
     c.beginPath();
@@ -821,13 +851,14 @@ const G = {
   phase: 'idle', phaseT: 0, announcedFight: false,
   round: 1, wins: [0, 0], timer: 99, roundWinner: null,
   shake: 0, hitstop: 0, time: 0, paused: false,
-  ghost: [100, 100], training: { block: false, crouch: false }
+  ghost: [100, 100], training: { block: false, crouch: false }, tourney: null
 };
 const ATTACKS = {
   quick:  { dur: 0.30, start: 0.09, end: 0.21, dmg: 6,  kb: 150, stun: 0.22, reach: 66 },
   strong: { dur: 0.52, start: 0.19, end: 0.35, dmg: 12, kb: 290, stun: 0.36, reach: 74 }
 };
 const SPECIAL_MELEE = { dmg: 20, kb: 380, stun: 0.46, reach: 82 };
+const FIGHTER_SCALE = 1.18; // lutadores maiores na arena (Fase 2)
 
 /* ---------------- Entrada (teclado + toque + CPU) ---------------- */
 const keysDown = new Set();
@@ -882,7 +913,7 @@ function createFighter(charIdx, palIdx, side, x, dir) {
     grounded: true, crouchAmt: 0, moving: false, blockHeld: false,
     walkPhase: Math.random() * 6, flash: 0, denyT: 0, lastDenyAt: -9,
     combo: 0, lastHitAt: -9, dead: false, koFall: 0,
-    baseH: 152 * def.scale, height: 152 * def.scale, halfW: 24 * def.scale
+    baseH: 152 * def.scale * FIGHTER_SCALE, height: 152 * def.scale * FIGHTER_SCALE, halfW: 24 * def.scale * FIGHTER_SCALE
   };
   return f;
 }
@@ -893,12 +924,13 @@ function resetFighterForRound(f, x, dir) {
   f.grounded = true; f.crouchAmt = 0; f.moving = false; f.blockHeld = false;
   f.flash = 0; f.denyT = 0; f.combo = 0; f.lastHitAt = -9;
   f.dead = false; f.koFall = 0;
-  f.height = f.baseH; f.halfW = 24 * f.def.scale;
+  f.height = f.baseH; f.halfW = 24 * f.def.scale * FIGHTER_SCALE;
+  f.homeX = x;
 }
 function bodyHeight(f) { return f.height; }
 function refreshBody(f) {
   f.height = f.baseH * (1 - f.crouchAmt * 0.32);
-  f.halfW = 24 * f.def.scale;
+  f.halfW = 24 * f.def.scale * FIGHTER_SCALE;
 }
 function physicsStep(f, dt) {
   if (!f.grounded) {
@@ -1304,6 +1336,7 @@ function drawFighterEntity(c, f, t) {
     strike, castGlow,
     blocking: f.state === 'free' && f.blockHeld && f.grounded,
     flash: f.flash, koFall: f.koFall,
+    scaleMul: FIGHTER_SCALE,
     seed: f.side * 1.7 + f.def.scale * 3
   });
 }
@@ -1323,7 +1356,7 @@ function clearCpuHeld(ai) { ai.held.left = ai.held.right = ai.held.down = ai.hel
 function updateCPU(dt) {
   if (!cpuAI) return;
   const ai = cpuAI;
-  if (G.mode !== 'cpu' || G.phase !== 'fight') { clearCpuHeld(ai); return; }
+  if ((G.mode !== 'cpu' && G.mode !== 'tournament') || G.phase !== 'fight') { clearCpuHeld(ai); return; }
   const me = G.fighters[1], foe = G.fighters[0];
   if (!me || !foe || me.dead) { clearCpuHeld(ai); return; }
   ai.thinkT -= dt;
@@ -1392,8 +1425,24 @@ function showSpecialToast(f) {
   if (toastTimeout) clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => el.classList.remove('show'), 1200);
 }
+const TOURNEY_STAGES = ['Quartas de final', 'Semifinal', 'A grande final'];
+function makeTourneyBracket(playerChar) {
+  const pool = CHARACTERS.map((c, i) => i).filter((i) => i !== playerChar);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  const opponents = pool.slice(0, 3);
+  return { stage: 1, opponents, pals: opponents.map(() => Math.floor(Math.random() * 3)) };
+}
 function startMatch() {
   AudioSys.ensure();
+  if (G.mode === 'tournament') {
+    if (!G.tourney) G.tourney = makeTourneyBracket(sel.p1.char);
+    const ti = G.tourney.stage - 1;
+    sel.p2.char = G.tourney.opponents[ti];
+    sel.p2.pal = G.tourney.pals[ti];
+  }
   G.fighters = [
     createFighter(sel.p1.char, sel.p1.pal, 0, 295, 1),
     createFighter(sel.p2.char, sel.p2.pal, 1, 665, -1)
@@ -1401,7 +1450,7 @@ function startMatch() {
   G.wins = [0, 0]; G.round = 1; G.timer = 99;
   G.ghost = [G.fighters[0].hp, G.fighters[1].hp];
   G.projectiles.length = 0;
-  cpuAI = G.mode === 'cpu' ? createCPU() : null;
+  cpuAI = (G.mode === 'cpu' || G.mode === 'tournament') ? createCPU() : null;
   pressedAt.p1 = {}; pressedAt.p2 = {};
   for (const k in dummyPressedAt) delete dummyPressedAt[k];
   G.training.block = false; G.training.crouch = false;
@@ -1410,6 +1459,7 @@ function startMatch() {
   $('pause-overlay').classList.add('hidden');
   $('result-overlay').classList.add('hidden');
   $('training-bar').classList.toggle('hidden', G.mode !== 'training');
+  $('touch-controls-p2').classList.toggle('show', G.mode === 'local');
   $('name-p1').textContent = CHARACTERS[sel.p1.char].name + (G.mode === 'training' || G.mode === 'local' ? '' : '');
   $('name-p2').textContent = CHARACTERS[sel.p2.char].name;
   showScreen('game');
@@ -1419,8 +1469,10 @@ function startMatch() {
 function startRound() {
   const [a, b] = G.fighters;
   if (!a || !b) return;
-  resetFighterForRound(a, 295, 1);
-  resetFighterForRound(b, 665, -1);
+  // entrada: começam nas bordas e caminham ao centro durante o intro
+  resetFighterForRound(a, 118, 1);
+  resetFighterForRound(b, 842, -1);
+  a.homeX = 295; b.homeX = 665;
   G.projectiles.length = 0;
   G.timer = 99;
   G.ghost = [a.hp, b.hp];
@@ -1428,6 +1480,9 @@ function startRound() {
   G.phase = 'intro'; G.phaseT = 0; G.announcedFight = false;
   if (G.mode === 'training') {
     announce('TREINO', 'O boneco não ataca — pratique!');
+  } else if (G.mode === 'tournament' && G.tourney) {
+    announce('ROUND ' + G.round, TOURNEY_STAGES[G.tourney.stage - 1] + ' · contra ' + CHARACTERS[sel.p2.char].name);
+    sfx('round');
   } else {
     announce('ROUND ' + G.round, G.wins[0] === 1 && G.wins[1] === 1 ? 'Round decisivo!' : 'Melhor de três rounds');
     sfx('round');
@@ -1481,6 +1536,32 @@ function resetTrainingPoint() {
 function endMatch(winner) {
   G.phase = 'matchEnd'; G.phaseT = 0;
   const wf = G.fighters[winner];
+  if (G.mode === 'tournament' && G.tourney) {
+    const stageName = TOURNEY_STAGES[G.tourney.stage - 1];
+    const btnNext = $('btn-rematch');
+    if (winner !== 0) {
+      $('result-kicker').textContent = 'TORNEIO ENCERRADO';
+      $('result-title').textContent = 'DERROTA NO TORNEIO';
+      $('result-sub').textContent = 'Você caiu nas ' + stageName + ' para ' + wf.def.name + '. Levante, sacuda a poeira do eclipse e tente de novo!';
+      btnNext.textContent = 'Tentar de novo';
+    } else if (G.tourney.stage < 3) {
+      const nextName = TOURNEY_STAGES[G.tourney.stage];
+      const nextOpp = CHARACTERS[G.tourney.opponents[G.tourney.stage]].name;
+      $('result-kicker').textContent = 'TORNEIO · ' + stageName.toUpperCase();
+      $('result-title').textContent = 'VITÓRIA!';
+      $('result-sub').textContent = 'Você avançou! Próxima etapa: ' + nextName + ' contra ' + nextOpp + '.';
+      btnNext.textContent = 'Próxima luta →';
+    } else {
+      $('result-kicker').textContent = 'TORNEIO CONCLUÍDO';
+      $('result-title').textContent = 'CAMPEÃO DO ECLIPSE!';
+      $('result-sub').textContent = 'Quartas, semifinal e final vencidas — ' + wf.def.name + ' leva o título da noite!';
+      btnNext.textContent = 'Jogar outro torneio';
+    }
+    $('result-overlay').classList.remove('hidden');
+    sfx('round');
+    return;
+  }
+  $('btn-rematch').textContent = 'Revanche';
   const wname = wf ? wf.def.name : 'Ninguém';
   let title = 'VITÓRIA!';
   let sub = '';
@@ -1504,6 +1585,21 @@ function updateMatchPhases(dtReal, dtF) {
   if (!a || !b) return;
   if (G.phase === 'intro') {
     G.phaseT += dtReal;
+    // caminhada de entrada até as posições de luta
+    for (const f of [a, b]) {
+      const target = f.homeX == null ? f.x : f.homeX;
+      const dx = target - f.x;
+      if (G.phaseT < 0.98 && Math.abs(dx) > 6) {
+        f.vx = Math.sign(dx) * 300;
+        f.moving = true;
+        f.walkPhase += Math.abs(f.vx) * dtF * 0.055;
+        f.dir = dx >= 0 ? 1 : -1;
+        if (Math.random() < dtF * 6) dust(f.x - f.dir * 10, GROUND_Y, 1, 34);
+      } else {
+        f.vx = 0; f.moving = false;
+        f.dir = f.side === 0 ? 1 : -1;
+      }
+    }
     if (!G.announcedFight && G.phaseT >= 1.05) {
       G.announcedFight = true;
       announce('LUTEM!', G.mode === 'training' ? 'Hora de praticar' : '');
@@ -1542,7 +1638,7 @@ function updateGameplay(dtReal) {
     updateCPU(dtF);
     const inputA = makeHumanInput(0);
     let inputB;
-    if (G.mode === 'cpu') inputB = makeCpuInput();
+    if (G.mode === 'cpu' || G.mode === 'tournament') inputB = makeCpuInput();
     else if (G.mode === 'training') inputB = makeDummyInput();
     else inputB = makeHumanInput(1);
     updateFighter(a, b, inputA, dtF);
@@ -1581,7 +1677,8 @@ function updateHUD(dt) {
     timerEl.textContent = String(t);
     timerEl.classList.toggle('low', t <= 10 && G.phase === 'fight');
   }
-  $('round-label').textContent = G.mode === 'training' ? 'TREINO' : 'ROUND ' + G.round;
+  $('round-label').textContent = G.mode === 'training' ? 'TREINO'
+    : (G.mode === 'tournament' && G.tourney ? 'TORNEIO · ROUND ' + G.round : 'ROUND ' + G.round);
 }
 
 /* ---------------- Seleção de lutadores ---------------- */
@@ -1694,13 +1791,16 @@ function syncModeUI() {
   document.querySelectorAll('.mode-btn').forEach((b) => {
     b.classList.toggle('selected-mode', b.dataset.mode === G.mode);
   });
-  $('cpu-options').style.display = G.mode === 'cpu' ? 'flex' : 'none';
-  const label = G.mode === 'cpu' ? 'CPU — Adversário' : (G.mode === 'local' ? 'Jogador 2' : 'Boneco de treino');
+  $('cpu-options').style.display = (G.mode === 'cpu' || G.mode === 'tournament') ? 'flex' : 'none';
+  $('col-p2').classList.toggle('locked', G.mode === 'tournament');
+  $('btn-random-p2').style.display = G.mode === 'tournament' ? 'none' : '';
+  const label = G.mode === 'cpu' ? 'CPU — Adversário' : (G.mode === 'local' ? 'Jogador 2' : (G.mode === 'tournament' ? 'CPU — Chave do torneio' : 'Boneco de treino'));
   $('label-p2').textContent = label;
   const hints = {
     cpu: 'Você é o Jogador 1 (WASD + F G H J). A CPU reage com atraso — sem leitura de mente. Escolha a dificuldade acima.',
-    local: 'Jogador 1: WASD + F G H J · Jogador 2: Setas + teclas 1 2 3 4 — os dois no mesmo teclado!',
-    training: 'Treino: o boneco não ataca e a vida dele se restaura ao cair. Botões na tela durante a luta controlam o boneco.'
+    local: 'Jogador 1: WASD + F G H J · Jogador 2: Setas + teclas 1 2 3 4 — os dois no mesmo teclado! No celular, o Jogador 2 usa os botões menores no topo da tela.',
+    training: 'Treino: o boneco não ataca e a vida dele se restaura ao cair. Botões na tela durante a luta controlam o boneco.',
+    tournament: 'Torneio contra a CPU: vença as quartas, a semifinal e a final (3 lutas). O adversário de cada fase é sorteado — você escolhe apenas o seu lutador.'
   };
   $('select-hint').textContent = hints[G.mode];
   $('btn-random-p2').textContent = G.mode === 'cpu' ? 'Adversário aleatório' : (G.mode === 'local' ? 'Jogador 2 aleatório' : 'Boneco aleatório');
@@ -1842,6 +1942,7 @@ function syncTrainingButtons() {
 function wireUI() {
   $('btn-play').addEventListener('click', () => { sfx('click'); syncModeUI(); showScreen('select'); });
   $('btn-training').addEventListener('click', () => { sfx('click'); G.mode = 'training'; syncModeUI(); showScreen('select'); });
+  $('btn-tournament').addEventListener('click', () => { sfx('click'); G.mode = 'tournament'; syncModeUI(); showScreen('select'); });
   $('btn-controls').addEventListener('click', () => { sfx('click'); showScreen('controls'); });
   $('btn-credits').addEventListener('click', () => { sfx('click'); showScreen('credits'); });
   $('btn-select-back').addEventListener('click', () => { sfx('click'); showScreen('title'); });
@@ -1859,7 +1960,11 @@ function wireUI() {
     renderPalettes('p2');
     sfx('click');
   });
-  $('btn-start-match').addEventListener('click', () => { AudioSys.ensure(); startMatch(); });
+  $('btn-start-match').addEventListener('click', () => {
+    AudioSys.ensure();
+    if (G.mode === 'tournament') G.tourney = null; // chave nova a cada entrada pela seleção
+    startMatch();
+  });
 
   $('btn-reset-keys').addEventListener('click', () => {
     bindings = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
@@ -1885,7 +1990,17 @@ function wireUI() {
     $('pause-overlay').classList.add('hidden');
     showScreen('title');
   });
-  $('btn-rematch').addEventListener('click', () => { sfx('click'); startMatch(); });
+  $('btn-rematch').addEventListener('click', () => {
+    sfx('click');
+    if (G.mode === 'tournament' && G.tourney && G.phase === 'matchEnd') {
+      if (G.wins[0] >= 2 && G.tourney.stage < 3) {
+        G.tourney.stage += 1; // avançou na chave: startMatch usa o próximo adversário
+      } else {
+        G.tourney = null; // derrota ou título: nova chave do zero
+      }
+    }
+    startMatch();
+  });
   $('btn-reselect').addEventListener('click', () => { sfx('click'); $('result-overlay').classList.add('hidden'); G.phase = 'idle'; showScreen('select'); });
   $('btn-result-menu').addEventListener('click', () => { sfx('click'); $('result-overlay').classList.add('hidden'); G.phase = 'idle'; showScreen('title'); });
 
@@ -1908,6 +2023,7 @@ function wireUI() {
     const side = btn.dataset.side, action = btn.dataset.action;
     const down = (e) => {
       e.preventDefault();
+      try { if (e.pointerId != null && btn.setPointerCapture) btn.setPointerCapture(e.pointerId); } catch (err) { /* captura indisponível */ }
       AudioSys.ensure();
       touchHeld[side].add(action);
       btn.classList.add('held');

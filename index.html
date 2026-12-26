@@ -23,6 +23,7 @@
 
       <nav class="menu" aria-label="Menu principal">
         <button type="button" id="btn-play" class="btn primary">Jogar</button>
+        <button type="button" id="btn-tournament" class="btn">Torneio</button>
         <button type="button" id="btn-training" class="btn">Treino</button>
         <button type="button" id="btn-controls" class="btn">Controles</button>
         <button type="button" id="btn-credits" class="btn">Créditos</button>
@@ -59,6 +60,7 @@
       <div class="mode-row" role="group" aria-label="Modo de jogo">
         <button type="button" class="btn small mode-btn" data-mode="cpu">Contra CPU</button>
         <button type="button" class="btn small mode-btn" data-mode="local">2 Jogadores</button>
+        <button type="button" class="btn small mode-btn" data-mode="tournament">Torneio (CPU)</button>
         <button type="button" class="btn small mode-btn" data-mode="training">Treino</button>
         <div id="cpu-options" class="cpu-options">
           <label for="cpu-diff">Dificuldade da CPU</label>
@@ -239,6 +241,22 @@
         <button type="button" class="touch-btn action-btn" data-side="p1" data-action="strong" aria-label="Ataque forte">Forte</button>
         <button type="button" class="touch-btn action-btn" data-side="p1" data-action="block" aria-label="Defender">Defesa</button>
         <button type="button" class="touch-btn action-btn special-touch" data-side="p1" data-action="special" aria-label="Habilidade especial">Especial</button>
+      </div>
+    </div>
+
+
+    <div id="touch-controls-p2" aria-label="Controles por toque do Jogador 2">
+      <div class="touch-cluster p2-move-cluster">
+        <button type="button" class="touch-btn" data-side="p2" data-action="left" aria-label="Jogador 2: mover para a esquerda">◀</button>
+        <button type="button" class="touch-btn" data-side="p2" data-action="right" aria-label="Jogador 2: mover para a direita">▶</button>
+        <button type="button" class="touch-btn" data-side="p2" data-action="down" aria-label="Jogador 2: agachar">▼</button>
+        <button type="button" class="touch-btn" data-side="p2" data-action="up" aria-label="Jogador 2: pular">▲</button>
+      </div>
+      <div class="touch-cluster p2-action-cluster">
+        <button type="button" class="touch-btn action-btn" data-side="p2" data-action="quick" aria-label="Jogador 2: ataque rápido">Rápido</button>
+        <button type="button" class="touch-btn action-btn" data-side="p2" data-action="strong" aria-label="Jogador 2: ataque forte">Forte</button>
+        <button type="button" class="touch-btn action-btn" data-side="p2" data-action="block" aria-label="Jogador 2: defender">Defesa</button>
+        <button type="button" class="touch-btn action-btn special-touch" data-side="p2" data-action="special" aria-label="Jogador 2: habilidade especial">Especial</button>
       </div>
     </div>
 

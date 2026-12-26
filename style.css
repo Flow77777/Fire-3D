@@ -201,6 +201,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold-2);
 .col-title { font-size: 1.05rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
 .p1-color { color: var(--p1); }
 .p2-color { color: var(--p2); }
+.select-col.locked .char-grid, .select-col.locked .pal-row { opacity: 0.45; pointer-events: none; }
 .versus-badge {
   align-self: center;
   font-family: Impact, "Arial Black", sans-serif;
@@ -310,9 +311,13 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold-2);
 .right-side .hud-name-row { justify-content: flex-end; }
 .hud-name {
   font-family: Impact, "Arial Black", sans-serif;
-  font-size: clamp(1rem, 3vw, 1.5rem);
+  font-size: clamp(1.05rem, 3.2vw, 1.6rem);
   letter-spacing: 0.06em;
-  text-shadow: 0 2px 0 rgba(0,0,0,0.75), 0 0 14px rgba(0,0,0,0.6);
+  background: rgba(8, 3, 18, 0.55);
+  border: 1px solid rgba(255,255,255,0.28);
+  border-radius: 9px;
+  padding: 1px 10px 3px;
+  text-shadow: 0 2px 0 rgba(0,0,0,0.85), 0 0 14px rgba(0,0,0,0.6);
   white-space: nowrap;
 }
 .pips { display: inline-flex; gap: 5px; }
@@ -329,8 +334,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold-2);
   border-radius: 8px;
   overflow: hidden;
   background: rgba(10, 4, 22, 0.78);
-  border: 1.5px solid rgba(255,255,255,0.5);
-  box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+  border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.65), inset 0 0 0 1px rgba(0,0,0,0.55);
 }
 .hp-bar { height: 20px; }
 .energy-bar { height: 13px; margin-top: 5px; border-width: 1px; border-color: rgba(255,255,255,0.3); }
@@ -362,7 +367,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold-2);
   font-size: clamp(2rem, 6vw, 3.2rem);
   line-height: 1.05;
   color: #fff;
-  text-shadow: 0 3px 0 rgba(20,4,40,0.9), 0 0 22px rgba(177,140,255,0.55);
+  -webkit-text-stroke: 1.5px rgba(10,2,24,0.55);
+  text-shadow: 0 3px 0 rgba(20,4,40,0.95), 0 0 26px rgba(255,170,80,0.65), 0 2px 8px rgba(0,0,0,0.8);
 }
 #timer.low { color: #ff5a5a; animation: pulse 0.45s ease infinite alternate; }
 
@@ -382,7 +388,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold-2);
 }
 #announce-main {
   font-family: Impact, "Arial Black", sans-serif;
-  font-size: clamp(2.6rem, 10vw, 5.2rem);
+  font-size: clamp(3rem, 11vw, 5.8rem);
+  -webkit-text-stroke: 2px rgba(20,4,40,0.35);
   letter-spacing: 0.08em;
   color: #fff;
   text-shadow: 0 4px 0 #571f8f, 0 0 34px rgba(255,160,60,0.75), 0 8px 26px rgba(0,0,0,0.7);
@@ -450,26 +457,59 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold-2);
 
 /* ---------- Toque ---------- */
 #touch-controls { display: none; }
+#touch-controls-p2 { display: none; }
 @media (pointer: coarse) {
   #touch-controls {
     display: flex; justify-content: space-between;
     position: absolute; left: 0; right: 0; bottom: 0;
-    padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+    padding: 0 12px calc(12px + env(safe-area-inset-bottom));
     pointer-events: none; z-index: 3;
   }
-  .touch-cluster { display: flex; gap: 8px; pointer-events: auto; flex-wrap: wrap; max-width: 46vw; }
+  .touch-cluster { display: flex; gap: 12px; pointer-events: auto; flex-wrap: wrap; max-width: 48vw; }
   .right-cluster { justify-content: flex-end; }
   .touch-btn {
-    font: inherit; font-weight: 800; font-size: 0.78rem; color: var(--ink);
-    width: 54px; height: 54px; border-radius: 50%;
-    background: rgba(30, 16, 58, 0.62);
-    border: 1.5px solid rgba(255,255,255,0.4);
-    touch-action: none; user-select: none; -webkit-user-select: none;
+    font: inherit; font-weight: 800; font-size: 0.85rem; color: var(--ink);
+    width: 64px; height: 64px; border-radius: 50%;
+    background: rgba(30, 16, 58, 0.66);
+    border: 2px solid rgba(255,255,255,0.45);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
-  .touch-btn:active, .touch-btn.held { background: rgba(255,150,60,0.55); }
-  .action-btn { width: 62px; height: 62px; }
+  .touch-btn:active, .touch-btn.held {
+    background: rgba(255,140,60,0.72);
+    border-color: #ffd9a0;
+    transform: scale(0.93);
+    box-shadow: 0 0 18px rgba(255,150,60,0.7);
+  }
+  .action-btn { width: 74px; height: 74px; font-size: 0.8rem; }
   .special-touch { border-color: var(--gold); }
-  #training-bar { bottom: 86px; }
+
+  /* Jogador 2 (modo local): botões menores no topo, translúcidos,
+     para não cobrir os lutadores no centro da tela */
+  #touch-controls-p2.show { display: block; }
+  #touch-controls-p2 .touch-cluster {
+    position: absolute; top: 118px; gap: 8px; max-width: 44vw; opacity: 0.88; z-index: 3;
+  }
+  #touch-controls-p2 .p2-move-cluster { left: 10px; }
+  #touch-controls-p2 .p2-action-cluster { right: 10px; justify-content: flex-end; }
+  #touch-controls-p2 .touch-btn { width: 52px; height: 52px; font-size: 0.72rem; }
+  #touch-controls-p2 .action-btn { width: 58px; height: 58px; font-size: 0.66rem; }
+
+  #training-bar { bottom: 96px; }
+}
+/* Celular pequeno: aperta um pouco para caber tudo */
+@media (pointer: coarse) and (max-width: 560px) {
+  .touch-btn { width: 54px; height: 54px; }
+  .action-btn { width: 62px; height: 62px; }
+  .touch-cluster { gap: 9px; }
+  #touch-controls-p2 .touch-btn { width: 46px; height: 46px; }
+  #touch-controls-p2 .action-btn { width: 52px; height: 52px; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .touch-btn { width: 52px; height: 52px; }
+  .action-btn { width: 60px; height: 60px; }
+  #touch-controls-p2 .touch-cluster { top: 104px; }
+  #training-bar { bottom: 80px; }
 }
 
 /* ---------- Responsivo ---------- */
