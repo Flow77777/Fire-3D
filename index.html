@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Feras do Eclipse — jogo de luta 2D local para duas pessoas no mesmo teclado ou contra a CPU. Protótipo original feito em HTML, CSS e JavaScript.">
+<title>Feras do Eclipse — Luta 2D Local</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="game-canvas" aria-label="Arena do Templo do Eclipse"></canvas>
+
+<main id="ui">
+
+  <!-- ============ TELA INICIAL ============ -->
+  <section id="screen-title" class="screen active">
+    <div class="title-wrap">
+      <p class="kicker">Luta 2D local &bull; Até 2 jogadores no mesmo teclado</p>
+      <h1 class="game-title">FERAS <span>DO ECLIPSE</span></h1>
+      <p class="tagline">Seis bestas humanizadas, um templo em ruínas e uma lua devorada.<br>
+      Vença dois rounds e conquiste a noite.</p>
+
+      <nav class="menu" aria-label="Menu principal">
+        <button type="button" id="btn-play" class="btn primary">Jogar</button>
+        <button type="button" id="btn-training" class="btn">Treino</button>
+        <button type="button" id="btn-controls" class="btn">Controles</button>
+        <button type="button" id="btn-credits" class="btn">Créditos</button>
+      </nav>
+
+      <div class="settings-card" aria-label="Configurações de som">
+        <div class="setting-row">
+          <span class="setting-label">Som</span>
+          <button type="button" id="toggle-sound" class="toggle-btn" aria-pressed="true">Ligado</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Volume</span>
+          <input type="range" id="title-volume" min="0" max="100" step="1" value="70" aria-label="Volume geral">
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Reduzir tremor de tela</span>
+          <input type="checkbox" id="opt-shake" aria-label="Reduzir tremor de tela">
+        </div>
+        <p class="setting-note">Protótipo sem música: apenas efeitos sonoros curtos gerados com Web Audio API.</p>
+      </div>
+
+      <p class="foot-note">100% original e gratuito &mdash; personagens, cenário e efeitos desenhados no próprio código. Nenhuma imagem ou biblioteca externa.</p>
+    </div>
+  </section>
+
+  <!-- ============ SELEÇÃO DE LUTADOR ============ -->
+  <section id="screen-select" class="screen">
+    <div class="panel select-panel">
+      <div class="panel-head">
+        <h2>Escolha os lutadores</h2>
+        <button type="button" id="btn-select-back" class="btn small ghost">&larr; Menu</button>
+      </div>
+
+      <div class="mode-row" role="group" aria-label="Modo de jogo">
+        <button type="button" class="btn small mode-btn" data-mode="cpu">Contra CPU</button>
+        <button type="button" class="btn small mode-btn" data-mode="local">2 Jogadores</button>
+        <button type="button" class="btn small mode-btn" data-mode="training">Treino</button>
+        <div id="cpu-options" class="cpu-options">
+          <label for="cpu-diff">Dificuldade da CPU</label>
+          <select id="cpu-diff" aria-label="Dificuldade da CPU">
+            <option value="facil">Fácil</option>
+            <option value="normal" selected>Normal</option>
+            <option value="dificil">Difícil</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="select-cols">
+        <!-- Jogador 1 -->
+        <div class="select-col" id="col-p1">
+          <h3 class="col-title p1-color">Jogador 1</h3>
+          <div class="char-grid" id="grid-p1"></div>
+          <div class="detail">
+            <canvas id="preview-p1" width="150" height="168" aria-label="Retrato do lutador do Jogador 1"></canvas>
+            <div class="detail-info">
+              <h4 id="dname-p1">—</h4>
+              <p id="dmeta-p1" class="detail-meta">—</p>
+              <div id="dstats-p1"></div>
+              <p id="ddesc-p1" class="detail-desc">—</p>
+            </div>
+          </div>
+          <div class="pal-row" id="pal-p1" aria-label="Cor do Jogador 1"></div>
+        </div>
+
+        <div class="versus-badge" aria-hidden="true">VS.</div>
+
+        <!-- Jogador 2 / CPU -->
+        <div class="select-col" id="col-p2">
+          <h3 class="col-title p2-color" id="label-p2">CPU — Adversário</h3>
+          <div class="char-grid" id="grid-p2"></div>
+          <div class="detail">
+            <canvas id="preview-p2" width="150" height="168" aria-label="Retrato do lutador adversário"></canvas>
+            <div class="detail-info">
+              <h4 id="dname-p2">—</h4>
+              <p id="dmeta-p2" class="detail-meta">—</p>
+              <div id="dstats-p2"></div>
+              <p id="ddesc-p2" class="detail-desc">—</p>
+            </div>
+          </div>
+          <div class="pal-row" id="pal-p2" aria-label="Cor do adversário"></div>
+        </div>
+      </div>
+
+      <div class="select-actions">
+        <button type="button" id="btn-random-p2" class="btn ghost">Adversário aleatório</button>
+        <button type="button" id="btn-start-match" class="btn primary big">Lutar!</button>
+      </div>
+      <p class="hint" id="select-hint">Jogador 1: WASD + F, G, H, J &nbsp;&bull;&nbsp; Passe o mouse pelos cartões para ver cada lutador.</p>
+    </div>
+  </section>
+
+  <!-- ============ CONTROLES ============ -->
+  <section id="screen-controls" class="screen">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Controles</h2>
+        <button type="button" id="btn-controls-back" class="btn small ghost">&larr; Menu</button>
+      </div>
+      <p class="panel-intro">Clique em uma tecla para trocá-la e pressione a nova tecla em seguida (<strong>Esc</strong> cancela). As teclas são salvas automaticamente neste navegador.</p>
+      <div class="controls-cols">
+        <div class="controls-col">
+          <h3 class="col-title p1-color">Jogador 1</h3>
+          <div id="table-p1"></div>
+        </div>
+        <div class="controls-col">
+          <h3 class="col-title p2-color">Jogador 2</h3>
+          <div id="table-p2"></div>
+        </div>
+      </div>
+      <ul class="rules-list">
+        <li><strong>Defesa</strong> (segurar o botão) reduz o dano a ~22%, mas não deixa ninguém invencível — golpes especiais ainda causam dano em guarda.</li>
+        <li><strong>Especial</strong> custa 50 de energia. A energia sobe ao acertar golpes e ao defender.</li>
+        <li>Ataques repetidos: segurar o botão <strong>não</strong> repete o golpe — é preciso pressionar de novo, após a recuperação.</li>
+        <li>Também dá para atacar no ar. E um combo simples funciona: <strong>rápido &rarr; forte</strong> dentro de pouco tempo.</li>
+        <li>Teclas do sistema (setas, etc.) são capturadas dentro da luta para a página não rolar. No navegador, evite <strong>Alt+F4</strong> e similares — não usamos essas combinações.</li>
+      </ul>
+      <button type="button" id="btn-reset-keys" class="btn ghost">Restaurar controles padrão</button>
+    </div>
+  </section>
+
+  <!-- ============ CRÉDITOS ============ -->
+  <section id="screen-credits" class="screen">
+    <div class="panel credits-panel">
+      <div class="panel-head">
+        <h2>Créditos</h2>
+        <button type="button" id="btn-credits-back" class="btn small ghost">&larr; Menu</button>
+      </div>
+      <h3>Feras do Eclipse</h3>
+      <p>Protótipo de luta 2D criado do zero em HTML, CSS e JavaScript puro (Canvas 2D). Personagens, cenário “Templo do Eclipse”, sons e interface são originais e desenhados/gerados pelo próprio código — nenhum recurso de terceiros.</p>
+      <h4>Equipe fictícia</h4>
+      <ul>
+        <li><strong>Desenho &amp; código</strong> — Estúdio da Lua Nova (arte vetorial procedural em Canvas)</li>
+        <li><strong>Sons</strong> — gerados na hora com Web Audio API (sem arquivos de áudio e sem música)</li>
+        <li><strong>Testes de teclado</strong> — qualquer dupla de amigos disposta a disputar três rounds</li>
+      </ul>
+      <h4>Recursos futuros (fora deste protótipo)</h4>
+      <ul>
+        <li>Modo torneio com chaves de 6 lutadores</li>
+        <li>Progressão de lutadores, uniformes desbloqueáveis e rankings locais</li>
+        <li>Trilha musical opcional e narração de rounds</li>
+        <li>Controles por toque aprimorados para celular</li>
+      </ul>
+      <p class="hint">Violência estilizada e fantasiosa: apenas energia, faíscas e poses dramáticas — sem conteúdo gráfico.</p>
+    </div>
+  </section>
+
+  <!-- ============ JOGO ============ -->
+  <section id="screen-game" class="screen">
+    <div id="hud" aria-label="Placar da luta">
+      <div class="hud-side left-side">
+        <div class="hud-name-row">
+          <span id="name-p1" class="hud-name p1-color">Jogador 1</span>
+          <span class="pips" id="pips-p1" aria-label="Rounds vencidos pelo Jogador 1"><i></i><i></i></span>
+        </div>
+        <div class="hp-bar">
+          <div id="hp-ghost-p1" class="hp-ghost"></div>
+          <div id="hp-p1" class="hp-fill p1-hp"></div>
+        </div>
+        <div class="energy-bar">
+          <div id="en-p1" class="en-fill"></div>
+          <span class="en-label">Especial · 50</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="round-label">ROUND 1</div>
+        <div id="timer">99</div>
+      </div>
+
+      <div class="hud-side right-side">
+        <div class="hud-name-row">
+          <span class="pips" id="pips-p2" aria-label="Rounds vencidos pelo Jogador 2"><i></i><i></i></span>
+          <span id="name-p2" class="hud-name p2-color">Jogador 2</span>
+        </div>
+        <div class="hp-bar">
+          <div id="hp-ghost-p2" class="hp-ghost"></div>
+          <div id="hp-p2" class="hp-fill p2-hp"></div>
+        </div>
+        <div class="energy-bar">
+          <div id="en-p2" class="en-fill"></div>
+          <span class="en-label">Especial · 50</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="announce" aria-live="polite">
+      <div id="announce-main"></div>
+      <div id="announce-sub"></div>
+    </div>
+    <div id="special-toast" aria-live="polite"></div>
+
+    <div id="game-top-buttons">
+      <button type="button" id="btn-mute-quick" class="icon-btn" aria-label="Ligar ou desligar o som">Som: Ligado</button>
+      <button type="button" id="btn-pause" class="icon-btn" aria-label="Pausar a luta">❚❚ Pausar</button>
+    </div>
+
+    <div id="training-bar" class="hidden">
+      <span class="training-label"><strong>Treino</strong> — o boneco não ataca. Teste golpes e combos à vontade.</span>
+      <button type="button" id="tr-block" class="btn small ghost" aria-pressed="false">Boneco: defender</button>
+      <button type="button" id="tr-crouch" class="btn small ghost" aria-pressed="false">Boneco: agachar</button>
+      <button type="button" id="tr-jump" class="btn small ghost">Boneco: pular</button>
+      <button type="button" id="tr-reset" class="btn small ghost">Restaurar vidas</button>
+    </div>
+
+    <div id="touch-controls" aria-label="Controles por toque do Jogador 1">
+      <div class="touch-cluster left-cluster">
+        <button type="button" class="touch-btn" data-side="p1" data-action="left" aria-label="Mover para a esquerda">◀</button>
+        <button type="button" class="touch-btn" data-side="p1" data-action="right" aria-label="Mover para a direita">▶</button>
+        <button type="button" class="touch-btn" data-side="p1" data-action="down" aria-label="Agachar">▼</button>
+        <button type="button" class="touch-btn" data-side="p1" data-action="up" aria-label="Pular">▲</button>
+      </div>
+      <div class="touch-cluster right-cluster">
+        <button type="button" class="touch-btn action-btn" data-side="p1" data-action="quick" aria-label="Ataque rápido">Rápido</button>
+        <button type="button" class="touch-btn action-btn" data-side="p1" data-action="strong" aria-label="Ataque forte">Forte</button>
+        <button type="button" class="touch-btn action-btn" data-side="p1" data-action="block" aria-label="Defender">Defesa</button>
+        <button type="button" class="touch-btn action-btn special-touch" data-side="p1" data-action="special" aria-label="Habilidade especial">Especial</button>
+      </div>
+    </div>
+
+    <!-- Pausa -->
+    <div id="pause-overlay" class="overlay hidden" role="dialog" aria-label="Luta pausada">
+      <div class="panel small-panel">
+        <h2>Pausado</h2>
+        <p class="hint">A luta está congelada. Respire.</p>
+        <div class="stack-menu">
+          <button type="button" id="btn-resume" class="btn primary">Continuar lutando</button>
+          <button type="button" id="btn-restart" class="btn">Reiniciar a luta</button>
+          <button type="button" id="btn-pause-menu" class="btn ghost">Voltar ao menu</button>
+        </div>
+        <div class="settings-card mini">
+          <div class="setting-row">
+            <span class="setting-label">Som</span>
+            <button type="button" id="pause-sound-toggle" class="toggle-btn" aria-pressed="true">Ligado</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Volume</span>
+            <input type="range" id="pause-volume" min="0" max="100" step="1" value="70" aria-label="Volume geral">
+          </div>
+          <div class="setting-row">
+            <span class="setting-label">Reduzir tremor de tela</span>
+            <input type="checkbox" id="opt-shake-pause" aria-label="Reduzir tremor de tela">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultado -->
+    <div id="result-overlay" class="overlay hidden" role="dialog" aria-label="Resultado da luta">
+      <div class="panel small-panel text-center">
+        <p id="result-kicker">FIM DA LUTA</p>
+        <h2 id="result-title">Vitória!</h2>
+        <p id="result-sub">—</p>
+        <div class="stack-menu">
+          <button type="button" id="btn-rematch" class="btn primary">Revanche</button>
+          <button type="button" id="btn-reselect" class="btn">Trocar lutadores</button>
+          <button type="button" id="btn-result-menu" class="btn ghost">Menu principal</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>

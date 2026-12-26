@@ -1,0 +1,17 @@
+{
+  "name": "feras-do-eclipse",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Feras do Eclipse — jogo de luta 2D em APK Android (Capacitor)",
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  },
+  "scripts": {
+    "preparar-web": "mkdir -p www && cp index.html style.css script.js www/",
+    "sync": "npm run preparar-web && cap sync android"
+  }
+}

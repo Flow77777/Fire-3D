@@ -1,0 +1,9 @@
+{
+  "appId": "br.com.feraseclipse.jogo",
+  "appName": "Feras do Eclipse",
+  "webDir": "www",
+  "backgroundColor": "#0d0518",
+  "android": {
+    "allowMixedContent": false
+  }
+}
