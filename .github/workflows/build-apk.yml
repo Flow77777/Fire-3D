@@ -46,6 +46,19 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
 
+      - name: Publicar o APK na raiz do repositório
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk FerasDoEclipse.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add FerasDoEclipse.apk
+          if git diff --cached --quiet; then
+            echo "APK sem mudanças em relação ao anterior."
+          else
+            git commit -m "APK atualizado automaticamente [skip ci]"
+            git push
+          fi
+
       - name: Publicar o APK como artefato
         uses: actions/upload-artifact@v4
         with:
